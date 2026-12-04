@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SynapsePulse — Auditable 10-20 EEG Signal Pipeline</title>
+  <link rel="stylesheet" href="./styles/clinical_eeg.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">SP</div>
+      <div>
+        <h1>SynapsePulse</h1>
+        <p>Auditable 10-20 EEG Montage, Artifact QC &amp; TKEO Spike Workbench · NeuroHack Fall 2026</p>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="oscilloscope">Oscilloscope &amp; QC</button>
+      <button class="nav-tab" data-tab="benchmark">60-Epoch Benchmark</button>
+      <button class="nav-tab" data-tab="audit">Audit &amp; Kappa</button>
+    </nav>
+    <span id="modePill" class="status-pill">INITIALIZING</span>
+  </header>
+
+  <main class="shell">
+    <section id="panel-oscilloscope">
+      <div class="toolbar">
+        <div class="btn-group">
+          <span class="group-label">Epoch Preset</span>
+          <button class="btn active" data-preset="alpha_rest_eyes_closed"><span class="kbd">1</span>Alpha Baseline</button>
+          <button class="btn" data-preset="temporal_ied_spike"><span class="kbd">2</span>C3/P3 IED Spike</button>
+          <button class="btn" data-preset="eog_blink_artifact"><span class="kbd">3</span>EOG Blink</button>
+          <button class="btn" data-preset="emg_jaw_clench_edge"><span class="kbd">4</span>EMG Edge Case</button>
+        </div>
+        <div class="btn-group">
+          <span class="group-label">Montage</span>
+          <button class="btn active" data-montage="CAR">CAR (Avg Ref)</button>
+          <button class="btn" data-montage="BIPOLAR_BANANA">Bipolar Banana</button>
+          <button class="btn" data-montage="RAW">Raw Linked</button>
+          <button id="overrideBtn" class="btn override-btn">Override Rejection</button>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 id="epochTitle" class="card-title">Eyes-Closed Occipital Alpha (Clean Baseline)</h2>
+            <span style="font-family:var(--mono);font-size:11px;color:#64748b">256 Hz · 8-Ch 10-20 · 4.0s Epoch</span>
+          </div>
+          <div class="ribbon-wrap">
+            <div class="ribbon-label">
+              <span>0.5s Window Quality Heat-Ribbon (0–100)</span>
+              <span>Press 1–4 presets · M cycle montage</span>
+            </div>
+            <div id="qualityRibbon" class="ribbon"></div>
+          </div>
+          <canvas id="eegCanvas"></canvas>
+          <div id="clinicalNote" class="clinical-note"></div>
+        </div>
+
+        <aside class="sidebar">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:10px">Artifact QC &amp; SNR Gate</h3>
+            <div id="gateBanner" class="gate-banner clean"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:10px">Welch Relative Bandpower</h3>
+            <div id="bandBars"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px">TKEO Spike Candidates</h3>
+            <div id="spikeList" class="spike-list"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:6px">Dual-Rater Inter-Rater Agreement</h3>
+            <div id="kappaSummary" style="font-family:var(--mono);font-size:11.5px;color:#0f172a"></div>
+            <div class="kappa-form">
+              <select id="raterA">
+                <option value="CLEAN">Rater A: CLEAN</option>
+                <option value="IED_SPIKE">Rater A: IED_SPIKE</option>
+                <option value="EOG_BLINK">Rater A: EOG_BLINK</option>
+                <option value="EMG_MUSCLE">Rater A: EMG_MUSCLE</option>
+              </select>
+              <select id="raterB">
+                <option value="CLEAN">Rater B: CLEAN</option>
+                <option value="IED_SPIKE">Rater B: IED_SPIKE</option>
+                <option value="EOG_BLINK">Rater B: EOG_BLINK</option>
+                <option value="EMG_MUSCLE">Rater B: EMG_MUSCLE</option>
+              </select>
+              <button id="addAnnotBtn" class="btn">Log</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-benchmark" class="hidden">
+      <div id="benchMetrics" class="metrics-grid"></div>
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Honest Failure &amp; Borderline Edge-Case Disclosure (60-Epoch Suite)</h2>
+          <span style="font-family:var(--mono);font-size:11px;color:#64748b">20 Clean · 20 IED Spikes · 20 Artifacts</span>
+        </div>
+        <table>
+          <thead><tr><th>Case ID</th><th>Ground Truth</th><th>QC Gate Output</th><th>Disclosed Limitation</th></tr></thead>
+          <tbody id="edgeCasesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-audit" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">SQLite WAL Epoch Run Audit Trail</h2>
+          <span style="font-family:var(--mono);font-size:11px;color:#64748b">Every montage switch &amp; clinician override persisted</span>
+        </div>
+        <table>
+          <thead><tr><th>Run</th><th>Preset</th><th>Montage</th><th>QC Gate</th><th>SNR</th><th>Spikes</th></tr></thead>
+          <tbody id="auditRunsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./dist/app.js"></script>
+</body>
+</html>

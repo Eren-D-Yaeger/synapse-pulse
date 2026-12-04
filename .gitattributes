@@ -1,0 +1,4 @@
+web/dist/* linguist-generated=true
+*.min.js linguist-generated=true
+*.mp4 binary
+*.png binary
